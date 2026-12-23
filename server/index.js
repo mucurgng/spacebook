@@ -2,6 +2,7 @@ import http from 'node:http';
 import {readFileSync, existsSync, statSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {resolve, extname, sep} from 'node:path';
+import {isAssetRequest} from './routing.js';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const data=name=>JSON.parse(readFileSync(new URL(`../data/${name}.json`,import.meta.url),'utf8'));
 const spaces=data('spaces'), services=data('services'), tariffs=data('tariffs');
@@ -19,7 +20,10 @@ function validate(b){
  if(typeof b.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(b.date))return 'Неверная дата';
  const d=new Date(b.date+'T12:00:00');if(Number.isNaN(+d)||dateKey(d)!==b.date||b.date<dateKey(new Date()))return 'Недопустимая дата';
  if(!Number.isInteger(b.startHour)||!Number.isInteger(b.hours)||b.hours<tariffs.minHours||b.hours>tariffs.maxHours||b.startHour<tariffs.openHour||b.startHour+b.hours>tariffs.closeHour)return 'Недопустимое время';
- if(!Number.isInteger(b.people)||b.people<1||b.people>room.capacity)return 'Превышена вместимость';
+ if (!Number.isInteger(b.people) || b.people < 1) {
+   return 'Укажите целое число участников от 1 до ' + room.capacity;
+ }
+ if (b.people > room.capacity) return 'Превышена вместимость';
  if(!Array.isArray(b.serviceIds)||new Set(b.serviceIds).size!==b.serviceIds.length||b.serviceIds.some(s=>!room.services.includes(s)))return 'Недоступные или повторяющиеся услуги';
  return null;
 }
@@ -30,6 +34,7 @@ const dist=process.argv.includes('--dist');
 // Normalize both paths so the project root itself passes the containment check for GET /.
 const staticRoot=dist?resolve(root,'dist'):resolve(root);
 if(dist&&!existsSync(resolve(staticRoot,'index.html'))){console.error('Run npm run build first');process.exit(1)}
+
 const server=http.createServer(async(req,res)=>{
  try{
  const u=new URL(req.url,'http://localhost');const path=u.pathname;const method=req.method;
@@ -55,10 +60,12 @@ const server=http.createServer(async(req,res)=>{
  let decoded;try{decoded=decodeURIComponent(path)}catch{return fail(res,400,'Некорректный URL')}
  let file=resolve(staticRoot,'.'+decoded);
  if(file!==staticRoot&&!file.startsWith(staticRoot.endsWith(sep)?staticRoot:staticRoot+sep))return fail(res,403,'Forbidden');
- // Serve only public frontend source (never server files or arbitrary data).
- if(decoded==='/favicon.ico'&&(!existsSync(file)||!statSync(file).isFile()))return fail(res,404,'File not found');
- if(!dist&&decoded!=='/index.html'&&!decoded.startsWith('/src/'))file=resolve(staticRoot,'index.html');
- if(!existsSync(file)||!statSync(file).isFile()){if(extname(decoded)&&(decoded.startsWith('/src/')||decoded.startsWith('/assets/')))return fail(res,404,'File not found');file=resolve(staticRoot,'index.html')}
+ // In development only the entry point and frontend sources are public.
+ const publicFile = dist || decoded === '/index.html' || decoded.startsWith('/src/');
+ if (!publicFile || !existsSync(file) || !statSync(file).isFile()) {
+   if (isAssetRequest(decoded)) return fail(res, 404, 'File not found');
+   file = resolve(staticRoot, 'index.html');
+ }
  res.writeHead(200,{'Content-Type':mime[extname(file)]||'application/octet-stream'});res.end(method==='HEAD'?undefined:readFileSync(file));
  }catch(e){console.error(e);if(!res.headersSent)fail(res,500,'Ошибка учебного сервера');else res.end()}
 });

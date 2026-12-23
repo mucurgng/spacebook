@@ -313,12 +313,27 @@ test('При запрете localStorage мастер работает в пам
 
 test('Устаревший черновик с несуществующим ID очищается, а истёкшая дата подсвечивается сразу', async ({page}) => {
   await page.goto('/');
+  await expect(page.locator('#resume')).toBeAttached();
   await page.evaluate(k => localStorage.setItem(k, JSON.stringify({
     version: 1, spaceId: 999, date: '', startHour: 9, hours: 1, people: 1, serviceIds: [], reviewed: false,
   })), key);
-  await page.reload();
+
+  // Hold the catalog response until the test has observed the loading state.
+  const catalog = Promise.withResolvers();
+  await page.route('**/api/spaces', async route => {
+    await catalog.promise;
+    await route.continue();
+  }, {times: 1});
+  try {
+    await page.reload();
+    await expect(page.locator('#app')).toHaveAttribute('aria-busy', 'true');
+    expect(await draft(page)).toMatchObject({spaceId: 999});
+  } finally {
+    catalog.resolve();
+  }
+  await expect(page.locator('#resume')).toBeAttached();
+  await expect.poll(() => draft(page)).toBeNull();
   await expect(page.locator('#resume a')).toHaveCount(0);
-  expect(await draft(page)).toBeNull();
 
   const {today} = await dates(page);
   const yesterday = new Date(Date.parse(today) - 86400000).toISOString().slice(0, 10);
@@ -372,4 +387,31 @@ test('Не-JSON ответ ошибки API и маршрут с точкой о
   await expect(page.locator('h1')).toContainText('Не удалось загрузить данные');
   await page.getByRole('button', {name: 'Повторить'}).click();
   await expect(page.locator('h1')).toHaveText('Переговорная «Север»');
+});
+
+test('API различает некорректное число участников и превышение вместимости', async ({request}) => {
+  const {today} = await (await request.get('/api/meta')).json();
+  const booking = {spaceId: 2, date: today, startHour: 9, hours: 1, serviceIds: []};
+  for (const people of [0, -1, 1.5, '2', null, 7]) {
+    const response = await request.post('/api/bookings', {data: {...booking, people}});
+    expect(response.status()).toBe(422);
+    const expected = people === 7 ? 'Превышена вместимость' : 'Укажите целое число участников от 1 до 6';
+    expect((await response.json()).message, 'people=' + JSON.stringify(people)).toBe(expected);
+  }
+});
+
+test('Отсутствующие файлы возвращают 404, прямые ссылки открывают приложение', async ({request}) => {
+  for (const path of ['/missing-logo.png', '/assets/missing.js', '/src/missing.css',
+    '/assets/missing', '/images/unknown.svg?v=1', '/favicon.ico', '/spaces/missing.png']) {
+    for (const method of ['GET', 'HEAD']) {
+      const response = await request.fetch(path, {method});
+      expect(response.status(), method + ' ' + path).toBe(404);
+      expect(response.headers()['content-type']).not.toContain('text/html');
+    }
+  }
+  for (const path of ['/', '/index.html', '/spaces/2', '/spaces/2.5', '/unknown']) {
+    const response = await request.get(path);
+    expect(response.status(), path).toBe(200);
+    expect(response.headers()['content-type']).toContain('text/html');
+  }
 });
