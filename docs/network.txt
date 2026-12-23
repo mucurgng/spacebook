@@ -1,0 +1,27 @@
+93. [POST] http://127.0.0.1:4174/api/bookings => [409] Conflict
+94. [GET] http://127.0.0.1:4174/api/spaces/2 => [200] OK
+95. [GET] http://127.0.0.1:4174/api/spaces => [200] OK
+96. [GET] http://127.0.0.1:4174/api/services => [200] OK
+97. [GET] http://127.0.0.1:4174/api/tariffs => [200] OK
+98. [GET] http://127.0.0.1:4174/api/meta => [200] OK
+100. [GET] http://127.0.0.1:4174/api/bookings?spaceId=2&date=2026-12-24 => [200] OK
+101. [GET] http://127.0.0.1:4174/api/spaces/2 => [200] OK
+102. [GET] http://127.0.0.1:4174/api/spaces => [200] OK
+103. [GET] http://127.0.0.1:4174/api/services => [200] OK
+104. [GET] http://127.0.0.1:4174/api/tariffs => [200] OK
+105. [GET] http://127.0.0.1:4174/api/meta => [200] OK
+107. [GET] http://127.0.0.1:4174/api/spaces/2 => [200] OK
+108. [GET] http://127.0.0.1:4174/api/spaces => [200] OK
+109. [GET] http://127.0.0.1:4174/api/services => [200] OK
+110. [GET] http://127.0.0.1:4174/api/tariffs => [200] OK
+111. [GET] http://127.0.0.1:4174/api/meta => [200] OK
+113. [POST] http://127.0.0.1:4174/api/bookings => [201] Created
+114. [GET] http://127.0.0.1:4174/api/bookings/104 => [200] OK
+116. [GET] http://127.0.0.1:4174/api/spaces/2 => [200] OK
+117. [GET] http://127.0.0.1:4174/api/services => [200] OK
+93. [POST] http://127.0.0.1:4174/api/bookings => [409] Conflict
+{"spaceId":2,"date":"2026-12-24","startHour":12,"hours":2,"people":2,"serviceIds":["projector"]}
+{"message":"Помещение уже занято на выбранное время"}
+113. [POST] http://127.0.0.1:4174/api/bookings => [201] Created
+{"spaceId":2,"date":"2026-12-24","startHour":9,"hours":2,"people":2,"serviceIds":["projector"]}
+{"id":104,"spaceId":2,"date":"2026-12-24","startHour":9,"hours":2,"people":2,"serviceIds":["projector"],"total":2900,"seed":false}
