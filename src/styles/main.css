@@ -47,6 +47,7 @@ main:focus { outline: none }
   border: 1px solid transparent; border-radius: 11px; cursor: pointer; color: white;
   background: var(--accent); transition: background .15s, border-color .15s;
 }
+button.forward, .button.forward { justify-content: center }
 .button:hover, button:hover { color: white; background: var(--hover); text-decoration: none }
 .secondary, .filter { background: white; border: 1px solid var(--line); color: var(--ink) }
 .secondary:hover, .filter:hover { color: var(--accent); border-color: var(--accent); background: white; text-decoration: none }
@@ -142,6 +143,7 @@ legend { margin-bottom: 18px }
 .error a { text-decoration: underline }
 .field-error { font-size: 14px }
 .result { max-width: 660px; margin: 15px auto; gap: 24px }
+.result > .button, .result > button { justify-self: start }
 .result h1 { font-size: clamp(26px, 3.2vw, 35px) }
 .checkmark { width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; color: var(--green); background: #d8f6ea; font-size: 30px }
 #bookings-list { margin-top: 24px }

@@ -52,12 +52,13 @@ const server=http.createServer(async(req,res)=>{
   return fail(res,404,'Маршрут API не найден');
  }
  if(method!=='GET'&&method!=='HEAD')return fail(res,405,'Метод не поддерживается');
- const decoded=decodeURIComponent(path);
+ let decoded;try{decoded=decodeURIComponent(path)}catch{return fail(res,400,'Некорректный URL')}
  let file=resolve(staticRoot,'.'+decoded);
  if(file!==staticRoot&&!file.startsWith(staticRoot.endsWith(sep)?staticRoot:staticRoot+sep))return fail(res,403,'Forbidden');
  // Serve only public frontend source (never server files or arbitrary data).
+ if(decoded==='/favicon.ico'&&(!existsSync(file)||!statSync(file).isFile()))return fail(res,404,'File not found');
  if(!dist&&decoded!=='/index.html'&&!decoded.startsWith('/src/'))file=resolve(staticRoot,'index.html');
- if(!existsSync(file)||!statSync(file).isFile()){if(extname(decoded))return fail(res,404,'File not found');file=resolve(staticRoot,'index.html')}
+ if(!existsSync(file)||!statSync(file).isFile()){if(extname(decoded)&&(decoded.startsWith('/src/')||decoded.startsWith('/assets/')))return fail(res,404,'File not found');file=resolve(staticRoot,'index.html')}
  res.writeHead(200,{'Content-Type':mime[extname(file)]||'application/octet-stream'});res.end(method==='HEAD'?undefined:readFileSync(file));
  }catch(e){console.error(e);if(!res.headersSent)fail(res,500,'Ошибка учебного сервера');else res.end()}
 });

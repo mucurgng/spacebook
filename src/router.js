@@ -20,12 +20,18 @@ export function matchRoute(path) {
 }
 
 export function startRouter(render) {
-  // Only the current navigation may update the page after an asynchronous read.
+  // Abort in-flight reads and ignore late responses from previous navigations.
   let generation = 0;
+  let controller = null;
   function show(message) {
+    controller?.abort();
+    controller = new AbortController();
     const current = ++generation;
     render(matchRoute(location.pathname), {
-      navigate, message, active: () => current === generation,
+      navigate,
+      message,
+      signal: controller.signal,
+      active: () => current === generation,
     });
   }
   function navigate(url, {replace = false, message} = {}) {

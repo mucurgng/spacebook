@@ -1,6 +1,6 @@
 import {startRouter} from './router.js';
 import {api} from './services/api.js';
-import {getDraft} from './state/draft.js';
+import {clearDraft, getDraft} from './state/draft.js';
 import * as templates from './views/templates.js';
 import {illustrate} from './views/interior.js';
 import {showWizard} from './views/wizard.js';
@@ -11,19 +11,23 @@ const types = {
   desk: 'Рабочие места', meeting: 'Переговорные', office: 'Кабинеты', hall: 'Конференц-залы',
 };
 
-function screen(name, title) {
+function screen(name, title, spaces) {
   app.innerHTML = templates[name];
   document.title = title + ' | SpaceBook';
   window.scrollTo(0, 0);
   app.focus({preventScroll: true});
   const draft = getDraft();
-  if (draft && find('#resume')) {
-    find('#resume').append(link('Продолжить оформление', '/booking/' + draft.spaceId + '/4', 'forward'));
+  const resume = find('#resume');
+  if (!draft || !resume) return;
+  if (spaces && !spaces.some(room => room.id === draft.spaceId)) {
+    clearDraft();
+    return;
   }
+  resume.append(link('Продолжить оформление', '/booking/' + draft.spaceId + '/4', 'forward'));
 }
 
 function showHome(spaces) {
-  screen('home', 'Рабочие пространства');
+  screen('home', 'Рабочие пространства', spaces);
   for (const [type, title] of Object.entries(types)) {
     const rooms = spaces.filter(room => room.type === type);
     if (!rooms.length) continue;
@@ -35,7 +39,7 @@ function showHome(spaces) {
 }
 
 function showCatalog(spaces) {
-  screen('catalog', 'Каталог помещений');
+  screen('catalog', 'Каталог помещений', spaces);
   const query = new URLSearchParams(location.search).get('type');
   const selected = Object.hasOwn(types, query) ? query : '';
   for (const [key, title] of Object.entries({'': 'Все', ...types})) {
@@ -77,7 +81,7 @@ function showDetail(room, services, tariffs) {
 }
 
 function showHistory(bookings, rooms) {
-  screen('history', 'Мои бронирования');
+  screen('history', 'Мои бронирования', rooms);
   const list = find('#bookings-list');
   const own = bookings.filter(b => b.seed === false).reverse();
   if (!own.length) {
@@ -101,7 +105,8 @@ function showHistory(bookings, rooms) {
 
 async function render(route, context) {
   const {id, name} = route;
-  const {active, navigate} = context;
+  const {active, navigate, signal} = context;
+  const read = {signal};
   app.replaceChildren(el('p', 'Загрузка…', 'loading'));
   app.setAttribute('aria-busy', 'true');
   for (const anchor of document.querySelectorAll('nav a')) {
@@ -112,30 +117,32 @@ async function render(route, context) {
 
   try {
     if (name === 'home' || name === 'catalog') {
-      const spaces = await api.spaces();
+      const spaces = await api.spaces(read);
       if (active()) (name === 'home' ? showHome : showCatalog)(spaces);
     } else if (name === 'detail') {
-      const data = await Promise.all([api.space(id), api.services(), api.tariffs()]);
+      const data = await Promise.all([api.space(id, read), api.services(read), api.tariffs(read)]);
       if (active()) showDetail(...data);
     } else if (name === 'booking') {
-      const data = await Promise.all([api.space(id), api.spaces(), api.services(), api.tariffs(), api.meta()]);
+      const data = await Promise.all([
+        api.space(id, read), api.spaces(read), api.services(read), api.tariffs(read), api.meta(read),
+      ]);
       if (active()) showWizard(route, context, screen, ...data);
     } else if (name === 'confirmation') {
-      const booking = await api.booking(id);
-      const [room, services] = await Promise.all([api.space(booking.spaceId), api.services()]);
+      const booking = await api.booking(id, read);
+      const [room, services] = await Promise.all([api.space(booking.spaceId, read), api.services(read)]);
       if (!active()) return;
       screen('confirmation', 'Бронь № ' + id);
       const result = find('#booking-result');
       result.append(el('h2', 'Бронь № ' + booking.id));
       bookingDetails(result, booking, room, services, booking.total);
     } else if (name === 'history') {
-      const data = await Promise.all([api.bookings(), api.spaces()]);
+      const data = await Promise.all([api.bookings({}, read), api.spaces(read)]);
       if (active()) showHistory(...data);
     } else {
       screen('notFound', '404 — Страница не найдена');
     }
   } catch (error) {
-    if (!active()) return;
+    if (!active() || error.name === 'AbortError') return;
     if (error.status === 404) {
       screen('notFound', '404 — Страница не найдена');
     } else {

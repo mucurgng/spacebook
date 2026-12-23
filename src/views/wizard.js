@@ -33,7 +33,7 @@ function fieldErrors(errors, focus) {
   if (focus) find('[aria-invalid="true"]')?.focus();
 }
 
-function timeFields(room, meta, tariffs, save, active) {
+function timeFields(room, meta, tariffs, save, active, routeSignal) {
   const {openHour, closeHour, minHours, maxHours} = tariffs;
   const form = find('#booking-form');
   find('#date').min = meta.today;
@@ -45,6 +45,8 @@ function timeFields(room, meta, tariffs, save, active) {
 
   let busy = [];
   let requestNumber = 0;
+  let slotsController = null;
+  routeSignal?.addEventListener('abort', () => slotsController?.abort(), {once: true});
   const target = find('#availability');
   function displaySlots() {
     if (!busy.length) return;
@@ -73,16 +75,22 @@ function timeFields(room, meta, tariffs, save, active) {
 
   const check = () => validateStep(2, getDraft(), room, meta, tariffs).errors;
   async function fetchSlots() {
+    slotsController?.abort();
     const request = ++requestNumber;
     busy = [];
     target.replaceChildren();
     if (check().date) return;
+    slotsController = new AbortController();
     try {
-      const result = await api.bookings({spaceId: room.id, date: getDraft().date});
+      const result = await api.bookings(
+        {spaceId: room.id, date: getDraft().date},
+        {signal: slotsController.signal},
+      );
       if (!active() || requestNumber !== request) return;
       busy = result.sort((a, b) => a.startHour - b.startHour);
       displaySlots();
-    } catch {
+    } catch (error) {
+      if (error.name === 'AbortError') return;
       if (active() && requestNumber === request) {
         target.textContent = 'Не удалось получить расписание. Сервер проверит время при подтверждении.';
       }
@@ -101,7 +109,9 @@ function timeFields(room, meta, tariffs, save, active) {
     if (name === 'date') fetchSlots();
     if (name === 'hours') displaySlots();
   };
-  if (getDraft().people > room.capacity) fieldErrors({people: check().people}, false);
+  const initialErrors = check();
+  if (!getDraft().date) delete initialErrors.date;
+  if (Object.keys(initialErrors).length) fieldErrors(initialErrors, false);
   fetchSlots();
 }
 
@@ -170,7 +180,7 @@ async function confirmBooking(draft, context) {
 
 export function showWizard(route, context, screen, room, rooms, services, tariffs, meta) {
   const {id, step} = route;
-  const {navigate, message, active} = context;
+  const {navigate, message, active, signal} = context;
   const go = (next, options) => navigate(url(id, next), options);
   const previous = getDraft();
   if (step > 1 && previous?.spaceId !== id) return go(1, {replace: true});
@@ -211,7 +221,7 @@ export function showWizard(route, context, screen, room, rooms, services, tariff
     find('#room-capacity').textContent = capacity(room);
     find('#room-description').textContent = room.description;
   } else if (step === 2) {
-    timeFields(room, meta, tariffs, save, active);
+    timeFields(room, meta, tariffs, save, active, signal);
   } else if (step === 3) {
     serviceOptions(room, services, save);
   } else {

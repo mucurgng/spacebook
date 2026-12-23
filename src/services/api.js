@@ -1,11 +1,22 @@
 async function request(path, options = {}) {
-  const response = await fetch('/api' + path, {
-    ...options,
-    headers: {'Content-Type': 'application/json', ...options.headers},
-  });
-  const data = await response.json();
+  const headers = {...options.headers};
+  if (options.body != null && !('Content-Type' in headers)) {
+    headers['Content-Type'] = 'application/json';
+  }
+  const response = await fetch('/api' + path, {...options, headers});
+  let data = null;
+  try {
+    data = await response.json();
+  } catch {
+    data = null;
+  }
   if (!response.ok) {
-    const error = new Error(data.message || 'Ошибка сервера');
+    const error = new Error(data?.message || 'Ошибка сервера (' + response.status + ')');
+    error.status = response.status;
+    throw error;
+  }
+  if (data === null) {
+    const error = new Error('Некорректный ответ сервера');
     error.status = response.status;
     throw error;
   }
@@ -13,12 +24,16 @@ async function request(path, options = {}) {
 }
 
 export const api = {
-  spaces: () => request('/spaces'),
-  space: id => request('/spaces/' + id),
-  services: () => request('/services'),
-  tariffs: () => request('/tariffs'),
-  meta: () => request('/meta'),
-  bookings: (query = {}) => request('/bookings?' + new URLSearchParams(query)),
-  booking: id => request('/bookings/' + id),
-  createBooking: draft => request('/bookings', {method: 'POST', body: JSON.stringify(draft)}),
+  spaces: options => request('/spaces', options),
+  space: (id, options) => request('/spaces/' + id, options),
+  services: options => request('/services', options),
+  tariffs: options => request('/tariffs', options),
+  meta: options => request('/meta', options),
+  bookings: (query = {}, options) => request('/bookings?' + new URLSearchParams(query), options),
+  booking: (id, options) => request('/bookings/' + id, options),
+  createBooking: (draft, options) => request('/bookings', {
+    ...options,
+    method: 'POST',
+    body: JSON.stringify(draft),
+  }),
 };

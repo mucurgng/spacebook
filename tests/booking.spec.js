@@ -1,4 +1,6 @@
 import {test, expect} from '@playwright/test';
+import {calculatePrice} from '../src/domain/pricing.js';
+import {freeStarts} from '../src/domain/validation.js';
 
 const key = 'spacebook:draft:v1';
 const next = page => page.locator('#next-step').click();
@@ -307,4 +309,67 @@ test('При запрете localStorage мастер работает в пам
   await review(page, {id: 2});
   await expect(page.locator('#storage-warning')).toBeVisible();
   await expect(page.locator('#review')).toContainText('2 900 ₽');
+});
+
+test('Устаревший черновик с несуществующим ID очищается, а истёкшая дата подсвечивается сразу', async ({page}) => {
+  await page.goto('/');
+  await page.evaluate(k => localStorage.setItem(k, JSON.stringify({
+    version: 1, spaceId: 999, date: '', startHour: 9, hours: 1, people: 1, serviceIds: [], reviewed: false,
+  })), key);
+  await page.reload();
+  await expect(page.locator('#resume a')).toHaveCount(0);
+  expect(await draft(page)).toBeNull();
+
+  const {today} = await dates(page);
+  const yesterday = new Date(Date.parse(today) - 86400000).toISOString().slice(0, 10);
+  await page.evaluate(([k, date]) => localStorage.setItem(k, JSON.stringify({
+    version: 1, spaceId: 2, date, startHour: 9, hours: 2, people: 2, serviceIds: [], reviewed: true,
+  })), [key, yesterday]);
+  await page.goto('/booking/2/4');
+  await expect(page).toHaveURL(/\/booking\/2\/2$/);
+  await expect(page.locator('#date')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#date-error')).toContainText('будущую дату');
+});
+
+test('Модифицированный клик по внутренней ссылке не перехватывается маршрутизатором', async ({page, context}) => {
+  await page.goto('/');
+  const popup = context.waitForEvent('page');
+  await page.getByRole('link', {name: 'Открыть каталог'}).click({modifiers: ['Control']});
+  const tab = await popup;
+  await expect(tab).toHaveURL(/\/spaces$/);
+  await expect(page).toHaveURL(/\/$/);
+  await tab.close();
+});
+
+test('Чистые функции цены и интервалов проверяют граничные и некорректные значения', () => {
+  const room = {id: 2, hourlyRate: 1200, capacity: 6, services: ['projector']};
+  const services = [{id: 'projector', name: 'Проектор', price: 500}];
+  const tariffs = {
+    openHour: 9, closeHour: 20, minHours: 1, maxHours: 8,
+    weekendFactor: 1.2, discountFromHours: 4, discountRate: 0.1,
+  };
+  expect(calculatePrice(room, {date: '2026-12-24', hours: 3, serviceIds: []}, services, tariffs).total).toBe(3600);
+  expect(calculatePrice(room, {date: '2026-12-24', hours: 4, serviceIds: []}, services, tariffs).total).toBe(4320);
+  expect(calculatePrice(room, {date: '2026-12-26', hours: 4, serviceIds: ['projector']}, services, tariffs).total).toBe(5684);
+  expect(() => calculatePrice(room, {date: '2026-12-24', hours: Number.NaN, serviceIds: []}, services, tariffs)).toThrow();
+  expect(freeStarts([{startHour: 12, hours: 2}], 1, tariffs)).toEqual([9, 10, 11, 14, 15, 16, 17, 18, 19]);
+  expect(freeStarts([{startHour: 12, hours: 2}], 2, tariffs)).toEqual([9, 10, 14, 15, 16, 17, 18]);
+});
+
+test('Не-JSON ответ ошибки API и маршрут с точкой обрабатываются корректно', async ({page}) => {
+  await page.goto('/spaces/2.5');
+  await expect(page.locator('h1')).toContainText('404');
+
+  const malformed = await page.request.get('/%E0%A4%A');
+  expect(malformed.status()).toBe(400);
+
+  await page.route('**/api/spaces/2', route => route.fulfill({
+    status: 502,
+    contentType: 'text/plain',
+    body: 'Bad Gateway',
+  }), {times: 1});
+  await page.goto('/spaces/2');
+  await expect(page.locator('h1')).toContainText('Не удалось загрузить данные');
+  await page.getByRole('button', {name: 'Повторить'}).click();
+  await expect(page.locator('h1')).toHaveText('Переговорная «Север»');
 });
