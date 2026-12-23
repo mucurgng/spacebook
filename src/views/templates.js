@@ -1,13 +1,137 @@
-// Layouts only. Bind data/events and select the correct view yourself.
-export const home = `<section class="panel"><p class="eyebrow">Рабочее пространство без лишних звонков</p><h1>Найдите место для продуктивной работы</h1><p>Выберите помещение, время и услуги. Оформите бронирование онлайн.</p><a class="button" data-route href="/spaces">Открыть каталог</a></section><p class="notice">Стартовый экран. Переходы и логика — задания практики.</p>`;
-export const catalog = `<h1>Каталог помещений</h1><p class="muted" id="catalog-count"></p><div id="catalog-status" role="status"></div><section class="grid" id="space-list" aria-label="Помещения"></section>`;
-export const detail = `<a data-route href="/spaces">← В каталог</a><div class="layout"><section class="panel stack"><div class="thumb">Помещение</div><h1 id="space-name">Помещение</h1><p id="space-description"></p><p id="space-capacity"></p></section><aside class="panel"><p class="price" id="space-rate"></p><a class="button" id="start-booking" data-route href="#">Забронировать</a></aside></div>`;
-export const booking = `<a data-route href="/spaces">← Каталог</a><h1>Оформление бронирования</h1><ol class="steps" aria-label="Этапы"><li data-step="1">1. Помещение</li><li data-step="2">2. Дата и время</li><li data-step="3">3. Услуги</li><li data-step="4">4. Проверка</li></ol><div class="layout"><section class="panel"><form id="booking-form" class="stack" novalidate><div id="step-content"></div><p id="form-error" class="error" role="alert"></p><div class="actions"><button type="button" class="secondary" id="prev-step">Назад</button><button type="submit" id="next-step">Продолжить</button></div><button type="button" class="secondary" id="cancel-draft">Отменить оформление</button></form></section><aside class="panel" aria-label="Расчёт стоимости"><h2>Ваше бронирование</h2><div id="summary" aria-live="polite"></div><p class="price" id="total">— ₽</p></aside></div>`;
-export const step1 = `<h2>Помещение</h2><label>Выбранное помещение<select id="space-select" name="spaceId" required></select></label>`;
-export const step2 = `<div class="stack"><h2>Дата и время</h2><label>Дата<input name="date" type="date" required></label><label>Начало (час)<input name="startHour" type="number" min="9" max="19" step="1" required></label><label>Продолжительность (ч)<input name="hours" type="number" min="1" max="8" step="1" required></label><label>Количество участников<input name="people" type="number" min="1" step="1" required></label></div>`;
-export const step3 = `<h2>Дополнительные услуги</h2><fieldset><legend>Выберите услуги</legend><div id="service-options" class="stack"></div></fieldset>`;
-export const step4 = `<h2>Проверьте данные</h2><div id="review" class="stack"></div><p>Подтверждение отправляет запрос на учебный сервер.</p>`;
-export const confirmation = `<section class="panel"><p class="eyebrow">Успешно</p><h1>Бронирование оформлено</h1><div id="booking-result"></div><div class="actions"><a class="button" data-route href="/my-bookings">Мои бронирования</a><a class="button secondary" data-route href="/spaces">В каталог</a></div></section>`;
-export const history = `<h1>Мои бронирования</h1><div id="bookings-list" class="grid"></div>`;
-export const notFound = `<section class="panel"><h1>404 — Страница не найдена</h1><a class="button" data-route href="/">На главную</a></section>`;
-export const card = ()=>{const el=document.createElement('article');el.className='space-card stack';el.innerHTML='<div class="thumb">Помещение</div><h2></h2><p class="muted"></p><p class="price"></p><a class="button" data-route>Подробнее</a>';return el};
+import {interior} from './interior.js';
+
+export const home = `
+  <section class="hero">
+    <div>
+      <p class="eyebrow">Коворкинг SpaceBook</p>
+      <h1>Найдите место для продуктивной работы</h1>
+      <p>Выберите помещение, время и услуги. Забронируйте рабочее место или зал для всей команды.</p>
+      <a class="button forward" data-route href="/spaces">Открыть каталог</a>
+    </div>
+    ${interior('desk')}
+  </section>
+  <div id="resume"></div>
+  <section class="selection">
+    <h2>Пространства</h2>
+    <div class="types" id="types"></div>
+  </section>`;
+
+export const catalog = `
+  <h1>Каталог помещений</h1>
+  <div id="resume"></div>
+  <div class="toolbar">
+    <div id="filters" class="filters" role="group" aria-label="Тип помещения"></div>
+    <p class="muted" id="catalog-count" role="status"></p>
+  </div>
+  <section class="grid" id="space-list" aria-label="Помещения"></section>`;
+
+export function card() {
+  const el = document.createElement('article');
+  el.className = 'space-card';
+  el.innerHTML = `
+    <div class="thumb"></div>
+    <div class="card-body">
+      <h2></h2><p class="muted"></p>
+      <div class="row"><strong class="rate"></strong><a class="forward" data-route>Подробнее</a></div>
+    </div>`;
+  return el;
+}
+
+export const detail = `
+  <a class="back" data-route href="/spaces">В каталог</a>
+  <div class="layout">
+    <section class="panel detail">
+      <div class="thumb"></div>
+      <div class="stack">
+        <h1 id="space-name"></h1>
+        <p id="space-description"></p>
+        <p id="space-capacity"></p>
+        <div id="space-services"></div>
+      </div>
+    </section>
+    <aside class="panel stack">
+      <h2>Стоимость аренды</h2><p class="price" id="space-rate"></p>
+      <p class="muted" id="conditions"></p>
+      <a class="button forward" id="start-booking" data-route>Забронировать</a>
+    </aside>
+  </div>`;
+
+export const booking = `
+  <a class="back" data-route href="/spaces">Каталог</a>
+  <h1>Оформление бронирования</h1>
+  <ol class="steps" aria-label="Этапы">
+    <li data-step="1">Помещение</li><li data-step="2">Дата и время</li>
+    <li data-step="3">Услуги</li><li data-step="4">Проверка</li>
+  </ol>
+  <div class="layout">
+    <section class="panel">
+      <form id="booking-form" class="stack" novalidate>
+        <p id="form-error" class="error" role="alert" tabindex="-1"></p>
+        <div id="step-content" class="stack"></div>
+        <div class="actions">
+          <button type="button" class="secondary" id="prev-step">Назад</button>
+          <button type="submit" id="next-step" class="forward">Продолжить</button>
+        </div>
+        <button type="button" class="text-button" id="cancel-draft">Отменить оформление</button>
+        <p id="storage-warning" role="status" hidden>Не удалось сохранить черновик. Данные доступны до перезагрузки страницы.</p>
+      </form>
+    </section>
+    <aside class="panel stack summary" aria-label="Расчёт стоимости">
+      <h2>Ваше бронирование</h2>
+      <div id="summary" class="stack"></div>
+      <div class="row total">Итого <strong class="price" id="total" aria-live="polite"></strong></div>
+    </aside>
+  </div>`;
+
+export const step1 = `
+  <h2>Помещение</h2>
+  <label>Выбранное помещение<select id="space-select" name="spaceId" required></select></label>
+  <p id="room-capacity"></p><p class="muted" id="room-description"></p>`;
+
+export const step2 = `
+  <h2>Дата и время</h2>
+  <div class="fields">
+    <label>Дата<input id="date" name="date" type="date" required aria-describedby="date-error">
+      <span class="field-error" id="date-error"></span></label>
+    <label>Начало (час)<input id="startHour" name="startHour" type="number" step="1" required aria-describedby="startHour-error">
+      <span class="field-error" id="startHour-error"></span></label>
+    <label>Продолжительность (ч)<input id="hours" name="hours" type="number" step="1" required aria-describedby="hours-error">
+      <span class="field-error" id="hours-error"></span></label>
+    <label>Количество участников<input id="people" name="people" type="number" min="1" step="1" required aria-describedby="people-error">
+      <span class="field-error" id="people-error"></span></label>
+  </div>
+  <p class="muted" id="limits"></p>
+  <div id="availability" role="status"></div>`;
+
+export const step3 = `
+  <h2>Дополнительные услуги</h2>
+  <fieldset><legend class="muted">Можно выбрать несколько услуг или продолжить без них.</legend>
+    <div id="service-options" class="stack"></div>
+  </fieldset>`;
+
+export const step4 = `<h2>Проверьте данные</h2><div id="review" class="stack"></div>`;
+
+export const confirmation = `
+  <section class="panel stack result">
+    <div class="checkmark" aria-hidden="true">✓</div>
+    <h1>Бронирование оформлено</h1>
+    <div id="booking-result" class="stack"></div>
+    <div class="actions">
+      <a class="button" data-route href="/my-bookings">Мои бронирования</a>
+      <a class="button secondary" data-route href="/spaces">В каталог</a>
+    </div>
+  </section>`;
+
+export const history = `<h1>Мои бронирования</h1><div id="resume"></div><div id="bookings-list" class="stack"></div>`;
+export const notFound = `
+  <section class="panel stack result">
+    <h1>404 — Страница не найдена</h1>
+    <p>Проверьте адрес или выберите помещение в каталоге.</p>
+    <a class="button" data-route href="/">На главную</a>
+  </section>`;
+export const unavailable = `
+  <section class="panel stack result">
+    <h1>Не удалось загрузить данные</h1>
+    <p>Проверьте соединение с сервером. Черновик сохранится.</p>
+    <button id="retry">Повторить</button>
+  </section>`;

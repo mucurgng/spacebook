@@ -1,1 +1,12 @@
-:root{--bg:#f4f6f8;--ink:#1d2939;--muted:#526176;--accent:#285a83;--line:#d6dfe8;--radius:12px}
+:root {
+  --bg: #f5f7fb;
+  --ink: #142748;
+  --muted: #51617b;
+  --accent: #2157d5;
+  --hover: #123d9e;
+  --tint: #ebf1ff;
+  --line: #dbe3ef;
+  --green: #087267;
+  --red: #a32a25;
+  --radius: 18px;
+}

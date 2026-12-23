@@ -17,6 +17,11 @@ function readDraft() {
 }
 
 let current = readDraft();
+let persisted = true;
+export function isPersisted() {
+  return persisted;
+}
+
 export function getDraft() {
   return current;
 }
@@ -25,10 +30,11 @@ export function updateDraft(fields) {
   current = {...(current || emptyDraft()), ...fields};
   try {
     localStorage.setItem(DRAFT_KEY, JSON.stringify({version: 1, ...current}));
-    return true;
+    persisted = true;
   } catch {
-    return false;
+    persisted = false;
   }
+  return persisted;
 }
 
 export function changeRoom(room) {
