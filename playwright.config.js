@@ -1,2 +1,14 @@
 import {defineConfig} from '@playwright/test';
-export default defineConfig({testDir:'./tests',use:{baseURL:'http://127.0.0.1:4173',browserName:'chromium',trace:'retain-on-failure'},workers:1,webServer:{command:'npm run dev',url:'http://127.0.0.1:4173/api/meta',reuseExistingServer:false,timeout:15000}});
+
+const baseURL = 'http://127.0.0.1:4173';
+export default defineConfig({
+  testDir: './tests',
+  use: {baseURL, browserName: 'chromium', locale: 'ru-RU', trace: 'retain-on-failure'},
+  workers: 1,
+  webServer: {
+    command: process.env.SPACEBOOK_DIST === '1' ? 'npm start' : 'npm run dev',
+    url: baseURL + '/api/meta',
+    reuseExistingServer: false,
+    timeout: 15000,
+  },
+});
