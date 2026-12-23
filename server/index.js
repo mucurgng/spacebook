@@ -27,7 +27,8 @@ function price(b){const room=spaces.find(s=>s.id===b.spaceId);const weekend=[0,6
 async function body(req){let raw='';for await(const c of req){raw+=c;if(raw.length>10000)throw Error('too large')}return JSON.parse(raw)}
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.png':'image/png'};
 const dist=process.argv.includes('--dist');
-const staticRoot=dist?resolve(root,'dist'):root;
+// Normalize both paths so the project root itself passes the containment check for GET /.
+const staticRoot=dist?resolve(root,'dist'):resolve(root);
 if(dist&&!existsSync(resolve(staticRoot,'index.html'))){console.error('Run npm run build first');process.exit(1)}
 const server=http.createServer(async(req,res)=>{
  try{
