@@ -43,7 +43,7 @@ npx playwright install chromium
 | Запуск сборки | `npm start` на свободном порту 4173 |
 | Тесты сборки после `npm run build` | В PowerShell выполните `$env:SPACEBOOK_DIST='1'`, затем `npm run test:e2e`. В Bash используйте `SPACEBOOK_DIST=1 npm run test:e2e` |
 
-Playwright сам запускает и останавливает сервер. Чтобы вернуться к тестам исходников в том же окне PowerShell, выполните `Remove-Item Env:SPACEBOOK_DIST`. В обоих режимах прошли [22 новых теста и один пример](docs/e2e.txt). [Результат для сборки](docs/e2e-dist.txt).
+Playwright сам запускает и останавливает сервер. Чтобы вернуться к тестам исходников в том же окне PowerShell, выполните `Remove-Item Env:SPACEBOOK_DIST`. Все 25 тестов, включая пример из комплекта, прошли [на исходниках](docs/e2e.txt) и [на сборке](docs/e2e-dist.txt).
 
 ## Ограничения стенда
 

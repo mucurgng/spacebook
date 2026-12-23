@@ -5,8 +5,8 @@ transforming...
 ✓ 13 modules transformed.
 rendering chunks...
 computing gzip size...
-dist/assets/mark-i-yUpqmz.svg    0.26 kB │ gzip:  0.19 kB
-dist/index.html                  1.40 kB │ gzip:  0.81 kB
+dist/assets/mark-B8wpgKef.svg    0.25 kB │ gzip:  0.19 kB
+dist/index.html                  1.37 kB │ gzip:  0.79 kB
 dist/assets/index-C0mn_-sT.css   9.75 kB │ gzip:  3.09 kB
 dist/assets/index-jfevAV-n.js   28.80 kB │ gzip: 11.22 kB
-✓ built in 331ms
+✓ built in 282ms
