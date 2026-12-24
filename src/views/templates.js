@@ -39,21 +39,44 @@ export function card() {
 
 export const detail = `
   <a class="back" data-route href="/spaces">В каталог</a>
-  <div class="layout">
+  <div class="layout room-layout">
     <section class="panel detail">
       <div class="thumb"></div>
-      <div class="stack">
+      <div class="stack room-info">
         <h1 id="space-name"></h1>
+        <div class="row"><strong id="space-rate"></strong><span id="space-capacity"></span></div>
         <p id="space-description"></p>
-        <p id="space-capacity"></p>
         <div id="space-services"></div>
+        <p class="muted" id="conditions"></p>
       </div>
     </section>
-    <aside class="panel stack">
-      <h2>Стоимость аренды</h2><p class="price" id="space-rate"></p>
-      <p class="muted" id="conditions"></p>
-      <a class="button forward" id="start-booking" data-route>Забронировать</a>
-    </aside>
+    <section class="panel timeline" aria-labelledby="timeline-title">
+      <div class="row">
+        <h2 id="timeline-title">Выберите время</h2>
+        <input type="date" id="timeline-date" aria-label="Дата бронирования" required>
+      </div>
+      <div id="week" role="group" aria-label="Ближайшие семь дней"></div>
+      <div class="row duration-row">
+        <span>Длительность</span>
+        <div class="duration-control" role="group" aria-label="Длительность">
+          <button id="shorter" type="button" aria-label="Уменьшить на час">−</button>
+          <output id="duration" aria-label="Часов"></output>
+          <button id="longer" type="button" aria-label="Увеличить на час">+</button>
+        </div>
+      </div>
+      <div class="time-legend">
+        <span>Свободно</span><span class="taken">Занято</span><span class="picked">Выбрано</span>
+      </div>
+      <div id="time-slots" role="group" aria-label="Начало бронирования" aria-describedby="schedule-note"></div>
+      <div id="schedule-note" role="status" aria-live="polite"></div>
+      <button id="retry-slots" type="button" class="secondary" hidden>Повторить загрузку</button>
+      <div class="time-summary">
+        <div><span class="muted">Время брони</span><strong id="chosen-time">—</strong></div>
+        <div><span class="muted">Аренда</span><strong id="rent">—</strong></div>
+        <button type="button" class="forward" id="reserve-time" disabled>Забронировать</button>
+      </div>
+      <a id="start-booking" data-route>Ввести время вручную</a>
+    </section>
   </div>`;
 
 export const booking = `

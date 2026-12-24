@@ -4,6 +4,7 @@ import {clearDraft, getDraft} from './state/draft.js';
 import * as templates from './views/templates.js';
 import {illustrate} from './views/interior.js';
 import {showWizard} from './views/wizard.js';
+import {mountTimeline} from './views/timeline.js';
 import {bookingDetails, capacity, displayDate, el, find, hour, interval, link, money, rate} from './views/ui.js';
 
 const app = find('#app');
@@ -62,7 +63,7 @@ function showCatalog(spaces) {
   }
 }
 
-function showDetail(room, services, tariffs) {
+function showDetail(room, services, tariffs, meta, context) {
   screen('detail', room.name);
   illustrate(find('.thumb'), room);
   find('#space-name').textContent = room.name;
@@ -78,6 +79,7 @@ function showDetail(room, services, tariffs) {
     target.append(el('h2', 'Дополнительные услуги'));
     for (const service of extras) target.append(el('p', service.name + ' — ' + money(service.price)));
   }
+  mountTimeline(room, tariffs, meta, context);
 }
 
 function showHistory(bookings, rooms) {
@@ -120,8 +122,8 @@ async function render(route, context) {
       const spaces = await api.spaces(read);
       if (active()) (name === 'home' ? showHome : showCatalog)(spaces);
     } else if (name === 'detail') {
-      const data = await Promise.all([api.space(id, read), api.services(read), api.tariffs(read)]);
-      if (active()) showDetail(...data);
+      const data = await Promise.all([api.space(id, read), api.services(read), api.tariffs(read), api.meta(read)]);
+      if (active()) showDetail(...data, context);
     } else if (name === 'booking') {
       const data = await Promise.all([
         api.space(id, read), api.spaces(read), api.services(read), api.tariffs(read), api.meta(read),

@@ -7,6 +7,10 @@
   --tint: #ebf1ff;
   --line: #dbe3ef;
   --green: #087267;
+  --free-bg: #edf9f6;
+  --free-line: #a9dcd1;
+  --busy-bg: #edf0f5;
+  --busy-line: #dfe4ed;
   --red: #a32a25;
   --radius: 18px;
 }

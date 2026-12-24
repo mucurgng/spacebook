@@ -1,4 +1,4 @@
-function validDate(date, today) {
+export function validDate(date, today) {
   if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date < today) return false;
   const parsed = new Date(date + 'T12:00:00Z');
   return Number.isFinite(+parsed) && parsed.toISOString().slice(0, 10) === date;
@@ -44,14 +44,21 @@ export function firstInvalidStep(draft, room, meta, tariffs) {
   return 4;
 }
 
-// Endpoints may touch. Only a nonempty intersection blocks the interval.
+// Both ranges are half-open. A booking ending at 14:00 leaves 14:00 free.
+export function checkInterval(start, hours, busy, tariffs) {
+  if (!inRange(hours, tariffs.minHours, tariffs.maxHours)) return {reason: 'duration'};
+  const end = start + hours;
+  if (!Number.isInteger(start) || start < tariffs.openHour || end > tariffs.closeHour) {
+    return {reason: 'closed'};
+  }
+  const conflict = busy.find(item => start < item.startHour + item.hours && item.startHour < end);
+  return conflict ? {reason: 'busy', conflict} : {reason: null};
+}
+
 export function freeStarts(busy, hours, tariffs) {
   const result = [];
-  if (!inRange(hours, tariffs.minHours, tariffs.maxHours)) return result;
-  for (let start = tariffs.openHour; start + hours <= tariffs.closeHour; start++) {
-    if (!busy.some(item => start < item.startHour + item.hours && item.startHour < start + hours)) {
-      result.push(start);
-    }
+  for (let start = tariffs.openHour; start < tariffs.closeHour; start++) {
+    if (!checkInterval(start, hours, busy, tariffs).reason) result.push(start);
   }
   return result;
 }
